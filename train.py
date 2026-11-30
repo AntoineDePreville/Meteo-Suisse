@@ -35,14 +35,28 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-META_COLS = ["date", "station_abbr", "capital", "canton", "target_date", "target", "baseline_persistence"]
+TARGETS = {
+    "mean": {"target": "target", "baseline": "baseline_persistence", "label": "moyenne"},
+    "min": {"target": "target_tmin", "baseline": "baseline_persistence_tmin", "label": "minimum"},
+    "max": {"target": "target_tmax", "baseline": "baseline_persistence_tmax", "label": "maximum"},
+}
+
+META_COLS = ["date", "station_abbr", "capital", "canton", "target_date"] + [
+    c for t in TARGETS.values() for c in (t["target"], t["baseline"])
+]
 
 
 # --------------------------------------------------------------------------- #
 # Données
 # --------------------------------------------------------------------------- #
 def load_dataset(path: Path) -> pd.DataFrame:
-    df = pd.read_csv(path, parse_dates=["date", "target_date"])
+    df = pd.read_csv(path, parse_dates=["date", "target_date"], compression="gzip")
+    missing = [t["target"] for t in TARGETS.values() if t["target"] not in df.columns]
+    if missing:
+        raise SystemExit(
+            f"Colonnes absentes du dataset : {missing}. "
+            "Relance la dernière version de build_dataset.py pour régénérer data/dataset.csv."
+        )
     return df.sort_values(["date", "station_abbr"]).reset_index(drop=True)
 
 
@@ -57,21 +71,20 @@ def split_chronological(df: pd.DataFrame, test_years: float):
 # --------------------------------------------------------------------------- #
 # Climatologie (moyenne par jour de l'année, lissée, par station)
 # --------------------------------------------------------------------------- #
-def fit_climatology(df: pd.DataFrame, window: int = 15) -> dict:
+def fit_climatology(df: pd.DataFrame, target_col: str, window: int = 15) -> dict:
     clim = {}
-    for station, g in df.groupby("station_abbr"):
+    for station, g in df.dropna(subset=[target_col]).groupby("station_abbr"):
         doy = np.minimum(g["target_date"].dt.dayofyear.values, 365)
-        s = g.groupby(doy)["target"].mean().reindex(range(1, 366)).interpolate(limit_direction="both")
+        s = g.groupby(doy)[target_col].mean().reindex(range(1, 366)).interpolate(limit_direction="both")
         v = s.values
         ext = np.concatenate([v[-window:], v, v[:window]])  # lissage circulaire (31 déc. -> 1er janv.)
-        smooth = pd.Series(ext).rolling(window, center=True, min_periods=1).mean().values[window:-window]
-        clim[station] = smooth
+        clim[station] = pd.Series(ext).rolling(window, center=True, min_periods=1).mean().values[window:-window]
     return clim
 
 
 def clim_for(df: pd.DataFrame, clim: dict) -> np.ndarray:
     doy = np.minimum(df["target_date"].dt.dayofyear.values, 365) - 1
-    return np.array([clim[s][d] for s, d in zip(df["station_abbr"].values, doy)])
+    return np.array([clim[s][d] if s in clim else np.nan for s, d in zip(df["station_abbr"].values, doy)])
 
 
 # --------------------------------------------------------------------------- #
@@ -100,7 +113,7 @@ def make_hgb(columns: list, seed: int = 0):
         max_leaf_nodes=15,
         min_samples_leaf=50,
         l2_regularization=1.0,
-        categorical_features=cat_mask,
+        categorical_features=[c == "station_code" for c in columns],
         early_stopping=False,  # l'early stopping de sklearn tire sa validation au hasard (pas chronologique)
         random_state=seed,
     )
@@ -113,18 +126,88 @@ def scores(y_true, y_pred) -> dict:
         "RMSE": float(np.sqrt(mean_squared_error(y_true[mask], y_pred[mask]))),
     }
 
+ 
+# --------------------------------------------------------------------------- #
+# Évaluation + modèle final pour UNE cible
+# --------------------------------------------------------------------------- #
+def run_target(name, spec, train, test, df, stations, cols):
+    tcol, bcol = spec["target"], spec["baseline"]
+    tr = train.dropna(subset=[tcol])
+    te = test.dropna(subset=[tcol, bcol])  # mêmes lignes pour tous les modèles
+    clim_tr = fit_climatology(tr, tcol)
+    known = set(clim_tr)
+    tr, te = tr[tr["station_abbr"].isin(known)], te[te["station_abbr"].isin(known)]
+ 
+    X_tr, X_te = make_X(tr, clim_tr, stations, cols), make_X(te, clim_tr, stations, cols)
+    c_tr, c_te = clim_for(tr, clim_tr), clim_for(te, clim_tr)
+    y_tr, y_te = tr[tcol].values, te[tcol].values
+ 
+    ridge_cols = [c for c in X_tr.columns if c != "station_code"]  # un code de station n'a pas de sens en linéaire
+    ridge = make_ridge().fit(X_tr[ridge_cols], y_tr - c_tr)
+    hgb = make_hgb(list(X_tr.columns)).fit(X_tr, y_tr - c_tr)
+ 
+    preds = {
+        "persistance": te[bcol].values,
+        "climatologie": c_te,
+        "ridge": c_te + ridge.predict(X_te[ridge_cols]),
+        "hist_gradient_boosting": c_te + hgb.predict(X_te),
+    }
+    results = {m: scores(y_te, p) for m, p in preds.items()}
+    ref = results["persistance"]["MAE"]
+    for r in results.values():
+        r["gain_vs_persistance_%"] = round(100 * (1 - r["MAE"] / ref), 1)
+ 
+    rows = []
+    for s in stations:
+        m = (te["station_abbr"] == s).values
+        if m.sum() == 0:
+            continue
+        sc_h, sc_p = scores(y_te[m], preds["hist_gradient_boosting"][m]), scores(y_te[m], preds["persistance"][m])
+        rows.append(
+            {
+                "target": name,
+                "station_abbr": s,
+                "capital": te.loc[m, "capital"].iloc[0],
+                "MAE_hgb": round(sc_h["MAE"], 2),
+                "MAE_persistance": round(sc_p["MAE"], 2),
+                "RMSE_hgb": round(sc_h["RMSE"], 2),
+            }
+        )
+    by_station = pd.DataFrame(rows)
+ 
+    # modèle final : toutes les données
+    full = df.dropna(subset=[tcol])
+    clim_all = fit_climatology(full, tcol)
+    X_all = make_X(full, clim_all, stations, cols)
+    final = make_hgb(list(X_all.columns)).fit(X_all, full[tcol].values - clim_for(full, clim_all))
+    model = {
+        "model": final,
+        "model_cols": list(X_all.columns),
+        "clim": clim_all,
+        "rmse_by_station": dict(zip(by_station["station_abbr"], by_station["RMSE_hgb"])),
+        "test_metrics": results,
+    }
+    return model, results, by_station
 
 # --------------------------------------------------------------------------- #
 # Prédiction (réutilisable par l'app Streamlit)
 # --------------------------------------------------------------------------- #
 def predict_latest(bundle: dict, latest: pd.DataFrame) -> pd.DataFrame:
-    X = make_X(latest, bundle["clim"], bundle["stations"], bundle["feature_cols"])
-    pred = clim_for(latest, bundle["clim"]) + bundle["model"].predict(X[bundle["model_cols"]])
+    raw = {}
+    for name, t in bundle["targets"].items():
+        X = make_X(latest, t["clim"], bundle["stations"], bundle["feature_cols"])
+        raw[name] = clim_for(latest, t["clim"]) + t["model"].predict(X[t["model_cols"]])
+ 
+    mean = raw["mean"]
+    tmin = np.minimum(raw["min"], mean)  # cohérence : min <= moyenne <= max
+    tmax = np.maximum(raw["max"], mean)
+ 
     out = latest[["capital", "canton", "station_abbr", "date", "target_date"]].copy()
     out = out.rename(columns={"date": "last_data_date"})
-    out["prediction_C"] = np.round(pred, 1)
+    out["tmin_C"], out["prediction_C"], out["tmax_C"] = np.round(tmin, 1), np.round(mean, 1), np.round(tmax, 1)
     out["persistence_C"] = latest["baseline_persistence"].round(1).values
-    out["typical_error_C"] = out["station_abbr"].map(bundle["rmse_by_station"]).round(1)
+    for name, col in (("mean", "err_mean_C"), ("min", "err_min_C"), ("max", "err_max_C")):
+        out[col] = out["station_abbr"].map(bundle["targets"][name]["rmse_by_station"]).round(1)
     return out.sort_values("capital").reset_index(drop=True)
 
 
@@ -139,85 +222,50 @@ def main():
     ap.add_argument("--test-years", type=float, default=2, help="durée de la période de test (années)")
     ap.add_argument("--predict", action="store_true", help="affiche les prévisions les plus récentes")
     args = ap.parse_args()
-
+ 
     df = load_dataset(args.data)
     stations = sorted(df["station_abbr"].unique())
     cols = feature_columns(df)
     train, test, cutoff = split_chronological(df, args.test_years)
-    print(f"{len(df):,} lignes, {len(stations)} stations")
+    horizon = int((df["target_date"] - df["date"]).dt.days.iloc[0])
+    print(f"{len(df):,} lignes, {len(stations)} stations, horizon = {horizon} jour(s)")
     print(f"Train : {train['date'].min().date()} -> {train['target_date'].max().date()} ({len(train):,})")
-    print(f"Test  : {test['date'].min().date()} -> {test['date'].max().date()} ({len(test):,})\n")
-
-    # --- évaluation sur la période de test ---
-    clim_tr = fit_climatology(train)
-    X_tr, X_te = make_X(train, clim_tr, stations, cols), make_X(test, clim_tr, stations, cols)
-    c_tr, c_te = clim_for(train, clim_tr), clim_for(test, clim_tr)
-    y_tr, y_te = train["target"].values, test["target"].values
-
-    ridge_cols = [c for c in X_tr.columns if c != "station_code"]  # un code de station n'a pas de sens en linéaire
-    ridge = make_ridge().fit(X_tr[ridge_cols], y_tr - c_tr)
-    hgb = make_hgb(list(X_tr.columns)).fit(X_tr, y_tr - c_tr)
-
-    preds = {
-        "persistance": test["baseline_persistence"].values,
-        "climatologie": c_te,
-        "ridge": c_te + ridge.predict(X_te[ridge_cols]),
-        "hist_gradient_boosting": c_te + hgb.predict(X_te),
-    }
-    results = {name: scores(y_te, p) for name, p in preds.items()}
-    ref = results["persistance"]["MAE"]
-    for name, r in results.items():
-        r["gain_vs_persistance_%"] = round(100 * (1 - r["MAE"] / ref), 1)
-
-    print(pd.DataFrame(results).T.round(2).to_string())
-
-    # --- détail par station (meilleur modèle = HGB) ---
-    best = preds["hist_gradient_boosting"]
-    by_station = []
-    for s in stations:
-        m = (test["station_abbr"] == s).values
-        if m.sum() == 0:
-            continue
-        by_station.append(
-            {
-                "station_abbr": s,
-                "capital": test.loc[m, "capital"].iloc[0],
-                "MAE_hgb": round(scores(y_te[m], best[m])["MAE"], 2),
-                "MAE_persistance": round(scores(y_te[m], preds["persistance"][m])["MAE"], 2),
-                "RMSE_hgb": round(scores(y_te[m], best[m])["RMSE"], 2),
-            }
-        )
-    by_station = pd.DataFrame(by_station)
+    print(f"Test  : {test['date'].min().date()} -> {test['date'].max().date()} ({len(test):,})")
+ 
+    models, all_results, all_by_station = {}, {}, []
+    for name, spec in TARGETS.items():
+        print(f"\n=== Température {spec['label']} ===")
+        model, results, by_station = run_target(name, spec, train, test, df, stations, cols)
+        models[name], all_results[name] = model, results
+        all_by_station.append(by_station)
+        print(pd.DataFrame(results).T.round(2).to_string())
+ 
+    by_station = pd.concat(all_by_station, ignore_index=True)
     args.models.mkdir(parents=True, exist_ok=True)
     by_station.to_csv(args.models / "metrics_by_station.csv", index=False)
-    (args.models / "metrics.json").write_text(json.dumps(results, indent=2))
-    print("\nPar station :")
-    print(by_station.to_string(index=False))
-
-    # --- modèle final : réentraîné sur toutes les données ---
-    clim_all = fit_climatology(df)
-    X_all = make_X(df, clim_all, stations, cols)
-    final = make_hgb(list(X_all.columns)).fit(X_all, df["target"].values - clim_for(df, clim_all))
+    (args.models / "metrics.json").write_text(json.dumps(all_results, indent=2))
+ 
+    print("\nMAE du modèle HGB par station (°C) :")
+    print(by_station.pivot(index="capital", columns="target", values="MAE_hgb")[["min", "mean", "max"]].to_string())
+ 
     bundle = {
-        "model": final,
-        "model_cols": list(X_all.columns),
+        "targets": models,
         "feature_cols": cols,
         "stations": stations,
-        "clim": clim_all,
-        "rmse_by_station": dict(zip(by_station["station_abbr"], by_station["RMSE_hgb"])),
-        "test_metrics": results,
+        "horizon": horizon,
         "data_until": str(df["date"].max().date()),
     }
     joblib.dump(bundle, args.models / "model.joblib")
-    print(f"\nModèle sauvegardé : {(args.models / 'model.joblib').resolve()}")
-
+    print(f"\nModèles sauvegardés : {(args.models / 'model.joblib').resolve()}")
+ 
     if args.predict and args.latest.exists():
         latest = pd.read_csv(args.latest, parse_dates=["date", "target_date"])
         print("\nPrévisions les plus récentes :")
         print(predict_latest(bundle, latest).to_string(index=False))
-
+ 
     print("\nSource des données : MeteoSwiss")
-
-
+ 
+ 
 if __name__ == "__main__":
     main()
+ 

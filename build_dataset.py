@@ -16,7 +16,7 @@ Usage :
   python build_dataset.py                 # horizon 2 = "demain" depuis hier
   python build_dataset.py --horizon 1     # jour qui suit la dernière journée complète
 """
-#from distributed.protocol import compression
+
 import argparse
 import io
 import math
@@ -216,6 +216,12 @@ def build_features(daily: pd.DataFrame, horizon: int, n_lags: int) -> pd.DataFra
     feat["target_date"] = target_date
     feat["target"] = daily[TARGET_COL].shift(-horizon)
     feat["baseline_persistence"] = daily[TARGET_COL]  # "demain = aujourd'hui"
+
+    for var, suffix in (("tre200dn", "tmin"), ("tre200dx", "tmax")):
+        if var in daily.columns:
+            feat[f"target_{suffix}"] = daily[var].shift(-horizon)
+            feat[f"baseline_persistence_{suffix}"] = daily[var]
+
     feat.index.name = "date"
     return feat
 
@@ -263,7 +269,7 @@ def main():
 
         # dernière ligne exploitable (pour prédire en production)
         valid_last = feat[feat[f"{TARGET_COL}_lag0"].notna()].tail(1)
-        latest.append(valid_last.drop(columns=["target"]))
+        latest.append(valid_last.drop(columns=[c for c in ("target", "target_tmin", "target_tmax") if c in valid_last.columns]))
         datasets.append(feat.dropna(subset=["target"]))
 
         dist = float(chosen["dist_km"])

@@ -1,22 +1,68 @@
 {
-  "persistance": {
-    "MAE": 2.3202276707530647,
-    "RMSE": 3.0006513814144733,
-    "gain_vs_persistance_%": 0.0
+  "mean": {
+    "persistance": {
+      "MAE": 2.3202276707530647,
+      "RMSE": 3.0006513814144733,
+      "gain_vs_persistance_%": 0.0
+    },
+    "climatologie": {
+      "MAE": 2.7463673668492534,
+      "RMSE": 3.443525500472595,
+      "gain_vs_persistance_%": -18.4
+    },
+    "ridge": {
+      "MAE": 2.0460988932547557,
+      "RMSE": 2.5724722104665863,
+      "gain_vs_persistance_%": 11.8
+    },
+    "hist_gradient_boosting": {
+      "MAE": 1.9334432205052337,
+      "RMSE": 2.4723892096324365,
+      "gain_vs_persistance_%": 16.7
+    }
   },
-  "climatologie": {
-    "MAE": 2.7463673668492534,
-    "RMSE": 3.443525500472595,
-    "gain_vs_persistance_%": -18.4
+  "min": {
+    "persistance": {
+      "MAE": 2.4242666374781083,
+      "RMSE": 3.1113787200218095,
+      "gain_vs_persistance_%": 0.0
+    },
+    "climatologie": {
+      "MAE": 2.435853901097299,
+      "RMSE": 3.061489106760339,
+      "gain_vs_persistance_%": -0.5
+    },
+    "ridge": {
+      "MAE": 1.902943057971078,
+      "RMSE": 2.4254579438735275,
+      "gain_vs_persistance_%": 21.5
+    },
+    "hist_gradient_boosting": {
+      "MAE": 1.8996098311860974,
+      "RMSE": 2.4207029962001996,
+      "gain_vs_persistance_%": 21.6
+    }
   },
-  "ridge": {
-    "MAE": 2.0460988932547557,
-    "RMSE": 2.5724722104665863,
-    "gain_vs_persistance_%": 11.8
-  },
-  "hist_gradient_boosting": {
-    "MAE": 1.9334432205052337,
-    "RMSE": 2.4723892096324365,
-    "gain_vs_persistance_%": 16.7
+  "max": {
+    "persistance": {
+      "MAE": 3.307651050788091,
+      "RMSE": 4.221453915550996,
+      "gain_vs_persistance_%": 0.0
+    },
+    "climatologie": {
+      "MAE": 3.752955309418376,
+      "RMSE": 4.591563854665208,
+      "gain_vs_persistance_%": -13.5
+    },
+    "ridge": {
+      "MAE": 2.945200433799639,
+      "RMSE": 3.607106687651437,
+      "gain_vs_persistance_%": 11.0
+    },
+    "hist_gradient_boosting": {
+      "MAE": 2.7728570546032,
+      "RMSE": 3.4169391876349007,
+      "gain_vs_persistance_%": 16.2
+    }
   }
 }
