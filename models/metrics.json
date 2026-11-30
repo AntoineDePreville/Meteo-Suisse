@@ -1,0 +1,22 @@
+{
+  "persistance": {
+    "MAE": 2.3202276707530647,
+    "RMSE": 3.0006513814144733,
+    "gain_vs_persistance_%": 0.0
+  },
+  "climatologie": {
+    "MAE": 2.7463673668492534,
+    "RMSE": 3.443525500472595,
+    "gain_vs_persistance_%": -18.4
+  },
+  "ridge": {
+    "MAE": 2.0460988932547557,
+    "RMSE": 2.5724722104665863,
+    "gain_vs_persistance_%": 11.8
+  },
+  "hist_gradient_boosting": {
+    "MAE": 1.9334432205052337,
+    "RMSE": 2.4723892096324365,
+    "gain_vs_persistance_%": 16.7
+  }
+}
