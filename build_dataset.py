@@ -16,7 +16,7 @@ Usage :
   python build_dataset.py                 # horizon 2 = "demain" depuis hier
   python build_dataset.py --horizon 1     # jour qui suit la dernière journée complète
 """
-from distributed.protocol import compression
+#from distributed.protocol import compression
 import argparse
 import io
 import math

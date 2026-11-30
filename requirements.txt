@@ -4,4 +4,3 @@ pandas
 numpy
 scikit-learn
 build_dataset
-compression
