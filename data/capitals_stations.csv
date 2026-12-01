@@ -1,27 +1,27 @@
 station_abbr,capital,canton,station_name,distance_km,altitude_m,type,n_days
-sma,Zürich,ZH,Zürich / Fluntern,2.0,604.0,locale,13117
-ber,Bern,BE,Bern / Zollikofen,4.9,553.0,locale,13117
-luz,Luzern,LU,Luzern,1.7,454.0,locale,13117
-alt,Altdorf,UR,Altdorf,1.9,438.0,locale,13117
-sag,Schwyz,SZ,"Sattel, SZ",6.8,790.0,proxy,4784
-gih,Sarnen,OW,Giswil,6.7,471.0,proxy,5907
-luz,Stans,NW,Luzern,10.0,454.0,proxy,13117
-gla,Glarus,GL,Glarus,0.7,517.0,locale,13117
-chz,Zug,ZG,Cham,4.4,443.0,locale,12069
-gra,Fribourg,FR,Fribourg / Grangeneuve,5.4,651.0,proxy,12870
-gre,Solothurn,SO,Grenchen,9.8,428.0,proxy,12566
-bas,Basel,BS,Basel / Binningen,2.1,316.0,locale,13117
+sma,Zürich,ZH,Zürich / Fluntern,2.0,604.0,locale,13118
+ber,Bern,BE,Bern / Zollikofen,4.9,553.0,locale,13118
+luz,Luzern,LU,Luzern,1.7,454.0,locale,13118
+alt,Altdorf,UR,Altdorf,1.9,438.0,locale,13118
+sag,Schwyz,SZ,"Sattel, SZ",6.8,790.0,proxy,4785
+gih,Sarnen,OW,Giswil,6.7,471.0,proxy,5908
+luz,Stans,NW,Luzern,10.0,454.0,proxy,13118
+gla,Glarus,GL,Glarus,0.7,517.0,locale,13118
+chz,Zug,ZG,Cham,4.4,443.0,locale,12070
+gra,Fribourg,FR,Fribourg / Grangeneuve,5.4,651.0,proxy,12871
+gre,Solothurn,SO,Grenchen,9.8,428.0,proxy,12567
+bas,Basel,BS,Basel / Binningen,2.1,316.0,locale,13118
 stc,Liestal,BL,St. Chrischona,10.4,493.0,proxy,6778
-sha,Schaffhausen,SH,Schaffhausen,1.4,438.0,locale,13117
-stg,Herisau,AR,St. Gallen,10.0,776.0,proxy,13117
-stg,Appenzell,AI,St. Gallen,10.5,776.0,proxy,13117
-stg,St. Gallen,SG,St. Gallen,1.6,776.0,locale,13117
-chu,Chur,GR,Chur,2.3,556.0,locale,13117
-bus,Aarau,AG,Buchs / Aarau,2.8,387.0,locale,13117
-tae,Frauenfeld,TG,Aadorf / Tänikon,8.2,539.0,proxy,13117
-mag,Bellinzona,TI,Magadino / Cadenazzo,8.0,203.0,proxy,13117
-puy,Lausanne,VD,Pully,2.8,456.0,locale,13117
-sio,Sion,VS,Sion,2.5,482.0,locale,13117
+sha,Schaffhausen,SH,Schaffhausen,1.4,438.0,locale,13118
+stg,Herisau,AR,St. Gallen,10.0,776.0,proxy,13118
+stg,Appenzell,AI,St. Gallen,10.5,776.0,proxy,13118
+stg,St. Gallen,SG,St. Gallen,1.6,776.0,locale,13118
+chu,Chur,GR,Chur,2.3,556.0,locale,13118
+bus,Aarau,AG,Buchs / Aarau,2.8,387.0,locale,13118
+tae,Frauenfeld,TG,Aadorf / Tänikon,8.2,539.0,proxy,13118
+mag,Bellinzona,TI,Magadino / Cadenazzo,8.0,203.0,proxy,13118
+puy,Lausanne,VD,Pully,2.8,456.0,locale,13118
+sio,Sion,VS,Sion,2.5,482.0,locale,13118
 neu,Neuchâtel,NE,Neuchâtel,2.1,485.0,locale,13114
-gve,Genève,GE,Genève / Cointrin,4.9,411.0,locale,13117
-dem,Delémont,JU,Delémont,1.5,439.0,locale,13099
+gve,Genève,GE,Genève / Cointrin,4.9,411.0,locale,13118
+dem,Delémont,JU,Delémont,1.5,439.0,locale,13100

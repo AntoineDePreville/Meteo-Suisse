@@ -1,68 +1,68 @@
 {
   "mean": {
     "persistance": {
-      "MAE": 2.3202276707530647,
-      "RMSE": 3.0006513814144733,
+      "MAE": 2.3207760932625474,
+      "RMSE": 3.0010657074875704,
       "gain_vs_persistance_%": 0.0
     },
     "climatologie": {
-      "MAE": 2.7463673668492534,
-      "RMSE": 3.443525500472595,
-      "gain_vs_persistance_%": -18.4
+      "MAE": 2.746055576046161,
+      "RMSE": 3.4434605320959215,
+      "gain_vs_persistance_%": -18.3
     },
     "ridge": {
-      "MAE": 2.0460988932547557,
-      "RMSE": 2.5724722104665863,
+      "MAE": 2.046154656455521,
+      "RMSE": 2.5721929478971712,
       "gain_vs_persistance_%": 11.8
     },
     "hist_gradient_boosting": {
-      "MAE": 1.9334432205052337,
-      "RMSE": 2.4723892096324365,
-      "gain_vs_persistance_%": 16.7
+      "MAE": 1.9297496167003831,
+      "RMSE": 2.4670115202069853,
+      "gain_vs_persistance_%": 16.8
     }
   },
   "min": {
     "persistance": {
-      "MAE": 2.4242666374781083,
-      "RMSE": 3.1113787200218095,
+      "MAE": 2.4258551803404305,
+      "RMSE": 3.113499098298378,
       "gain_vs_persistance_%": 0.0
     },
     "climatologie": {
-      "MAE": 2.435853901097299,
-      "RMSE": 3.061489106760339,
-      "gain_vs_persistance_%": -0.5
+      "MAE": 2.4354160283582154,
+      "RMSE": 3.0612728555175996,
+      "gain_vs_persistance_%": -0.4
     },
     "ridge": {
-      "MAE": 1.902943057971078,
-      "RMSE": 2.4254579438735275,
+      "MAE": 1.904164992239759,
+      "RMSE": 2.426771026125738,
       "gain_vs_persistance_%": 21.5
     },
     "hist_gradient_boosting": {
-      "MAE": 1.8996098311860974,
-      "RMSE": 2.4207029962001996,
-      "gain_vs_persistance_%": 21.6
+      "MAE": 1.8987347529034273,
+      "RMSE": 2.419713175655507,
+      "gain_vs_persistance_%": 21.7
     }
   },
   "max": {
     "persistance": {
-      "MAE": 3.307651050788091,
-      "RMSE": 4.221453915550996,
+      "MAE": 3.3071479393574514,
+      "RMSE": 4.220482009502542,
       "gain_vs_persistance_%": 0.0
     },
     "climatologie": {
-      "MAE": 3.752955309418376,
-      "RMSE": 4.591563854665208,
+      "MAE": 3.7531439402044464,
+      "RMSE": 4.591708646611754,
       "gain_vs_persistance_%": -13.5
     },
     "ridge": {
-      "MAE": 2.945200433799639,
-      "RMSE": 3.607106687651437,
+      "MAE": 2.944547982476932,
+      "RMSE": 3.6063973134577507,
       "gain_vs_persistance_%": 11.0
     },
     "hist_gradient_boosting": {
-      "MAE": 2.7728570546032,
-      "RMSE": 3.4169391876349007,
-      "gain_vs_persistance_%": 16.2
+      "MAE": 2.77648449956714,
+      "RMSE": 3.4159847930126044,
+      "gain_vs_persistance_%": 16.0
     }
   }
 }
